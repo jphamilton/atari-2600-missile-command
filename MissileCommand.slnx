@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Atari2600/Atari2600.csproj" />
+    <Project Path="src/MissileCommand.Core/MissileCommand.Core.csproj" />
+    <Project Path="src/MissileCommand.Game/MissileCommand.Game.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Atari2600.Tests/Atari2600.Tests.csproj" />
+    <Project Path="tests/MissileCommand.Core.Tests/MissileCommand.Core.Tests.csproj" />
+  </Folder>
+</Solution>
