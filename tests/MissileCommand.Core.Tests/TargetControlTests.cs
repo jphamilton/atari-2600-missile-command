@@ -139,6 +139,92 @@ public sealed class TargetControlTests
         Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlVert);
     }
 
+    [Fact]
+    public void Pointer_sets_the_target_control()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(80, 40)));
+        Assert.Equal(80, simulation.TargetControlHoriz);
+        Assert.Equal(40, simulation.TargetControlVert);
+        Assert.Equal(0, simulation.TestTargetControlHorizFrac);
+        Assert.Equal(0, simulation.TestTargetControlVertFrac);
+    }
+
+    [Fact]
+    public void Pointer_clamps_to_the_target_control_range()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(0, 0)));
+        Assert.Equal(CartridgeData.XMinTargetControl, simulation.TargetControlHoriz);
+        Assert.Equal(CartridgeData.YMinTargetControl, simulation.TargetControlVert);
+
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(255, 255)));
+        Assert.Equal(CartridgeData.XMaxTargetControl, simulation.TargetControlHoriz);
+        Assert.Equal(CartridgeData.YMaxTargetControl, simulation.TargetControlVert);
+    }
+
+    [Fact]
+    public void Pointer_clears_the_fraction()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.TestSetTargetControl(
+            CartridgeData.InitTargetControlPosition,
+            CartridgeData.InitTargetControlPosition,
+            128,
+            128);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(80, 40)));
+        Assert.Equal(0, simulation.TestTargetControlHorizFrac);
+        Assert.Equal(0, simulation.TestTargetControlVertFrac);
+    }
+
+    [Fact]
+    public void Pointer_wins_over_stick_on_the_same_frame()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.Tick(new FrameInput(Right: true, Up: true, Pointer: new PointerTarget(80, 40)));
+        Assert.Equal(80, simulation.TargetControlHoriz);
+        Assert.Equal(40, simulation.TargetControlVert);
+    }
+
+    [Fact]
+    public void Attract_does_not_apply_the_pointer()
+    {
+        var simulation = new Simulation();
+        simulation.Tick(FrameInput.None);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(80, 40)));
+        Assert.Equal(0, simulation.TargetControlHoriz);
+        Assert.Equal(0, simulation.TargetControlVert);
+    }
+
+    [Fact]
+    public void Opening_transition_does_not_apply_the_pointer_until_the_timer_drops_below_160()
+    {
+        var simulation = StartGame(1);
+        var pointer = new FrameInput(Pointer: new PointerTarget(80, 40));
+        TickUntil(simulation, s => s.WaveTransitionTimer == CartridgeData.WaveTransitionInitTargetControl, pointer);
+        Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlHoriz);
+        Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlVert);
+
+        while (simulation.WaveTransitionTimer >= CartridgeData.WaveTransitionInitTargetControl)
+        {
+            Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlHoriz);
+            simulation.Tick(pointer);
+        }
+
+        Assert.Equal(80, simulation.TargetControlHoriz);
+        Assert.Equal(40, simulation.TargetControlVert);
+    }
+
+    [Fact]
+    public void World_explosion_does_not_apply_the_pointer()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.TestSetGameOptions(CartridgeData.WorldExplosion);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(80, 40)));
+        Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlHoriz);
+        Assert.Equal(CartridgeData.InitTargetControlPosition, simulation.TargetControlVert);
+    }
+
     private static Simulation StartGame(int selection)
     {
         var simulation = new Simulation();

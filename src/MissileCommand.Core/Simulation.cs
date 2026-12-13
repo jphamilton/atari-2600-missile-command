@@ -883,6 +883,16 @@ public sealed class Simulation
             return;
         }
 
+        if (input.Pointer is { } pointer)
+        {
+            _targetControlHorizIntPos = pointer.Horiz;
+            _targetControlVertIntPos = pointer.Vert;
+            _targetControlHorizFracPos = 0;
+            _targetControlVertFracPos = 0;
+            ClampTargetControl();
+            return;
+        }
+
         byte index = 0;
         if ((_gameOptions & CartridgeData.ChildGame) != 0)
         {
@@ -915,23 +925,13 @@ public sealed class Simulation
             AddTargetControl(ref _targetControlVertFracPos, ref _targetControlVertIntPos, fracAdd, intAdd);
         }
 
-        if (_targetControlHorizIntPos > CartridgeData.XMaxTargetControl)
-        {
-            _targetControlHorizIntPos = CartridgeData.XMaxTargetControl;
-        }
-        else if (_targetControlHorizIntPos < CartridgeData.XMinTargetControl)
-        {
-            _targetControlHorizIntPos = CartridgeData.XMinTargetControl;
-        }
+        ClampTargetControl();
+    }
 
-        if (_targetControlVertIntPos < CartridgeData.YMinTargetControl)
-        {
-            _targetControlVertIntPos = CartridgeData.YMinTargetControl;
-        }
-        else if (_targetControlVertIntPos > CartridgeData.YMaxTargetControl)
-        {
-            _targetControlVertIntPos = CartridgeData.YMaxTargetControl;
-        }
+    private void ClampTargetControl()
+    {
+        _targetControlHorizIntPos = PointerTarget.ClampHoriz(_targetControlHorizIntPos);
+        _targetControlVertIntPos = PointerTarget.ClampVert(_targetControlVertIntPos);
     }
 
     private static void AddTargetControl(ref byte frac, ref byte integer, byte fracAdd, byte intAdd)

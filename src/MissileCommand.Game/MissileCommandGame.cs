@@ -22,6 +22,8 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
     private Texture2D _rasterTexture = null!;
     private DynamicSoundEffectInstance? _sound;
     private KeyboardState _previousKeyboard;
+    private MouseState _previousMouse;
+    private bool _mouseSampled;
     private bool _blackAndWhite;
     private Rectangle _destination;
 
@@ -35,7 +37,7 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
         };
         IsFixedTimeStep = true;
         TargetElapsedTime = TimeSpan.FromSeconds(1.0 / 60.0);
-        IsMouseVisible = true;
+        IsMouseVisible = false;
         Window.Title = "Missile Command";
         Window.AllowUserResizing = true;
         Content.RootDirectory = "Content";
@@ -82,29 +84,44 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
             _graphics.ToggleFullScreen();
         }
 
-        IsMouseVisible = !_graphics.IsFullScreen;
-
         if (keyboard.IsKeyDown(Keys.F8) && !_previousKeyboard.IsKeyDown(Keys.F8))
         {
             _blackAndWhite = !_blackAndWhite;
         }
 
+        var mouse = Mouse.GetState();
+        PointerTarget? pointer = null;
+        bool keyboardAim = true;
+        if (_mouseSampled
+            && IsActive
+            && (mouse.X != _previousMouse.X || mouse.Y != _previousMouse.Y)
+            && TryMapClientToRaster(mouse.X, mouse.Y, _destination, out int rasterX, out int rasterY))
+        {
+            pointer = PointerTarget.FromRaster(rasterX, rasterY);
+            keyboardAim = false;
+        }
+
         var input = new FrameInput(
-            Up: keyboard.IsKeyDown(Keys.Up) || keyboard.IsKeyDown(Keys.W),
-            Down: keyboard.IsKeyDown(Keys.Down) || keyboard.IsKeyDown(Keys.S),
-            Left: keyboard.IsKeyDown(Keys.Left) || keyboard.IsKeyDown(Keys.A),
-            Right: keyboard.IsKeyDown(Keys.Right) || keyboard.IsKeyDown(Keys.D),
-            Fire: keyboard.IsKeyDown(Keys.Space),
+            Up: keyboardAim && (keyboard.IsKeyDown(Keys.Up) || keyboard.IsKeyDown(Keys.W)),
+            Down: keyboardAim && (keyboard.IsKeyDown(Keys.Down) || keyboard.IsKeyDown(Keys.S)),
+            Left: keyboardAim && (keyboard.IsKeyDown(Keys.Left) || keyboard.IsKeyDown(Keys.A)),
+            Right: keyboardAim && (keyboard.IsKeyDown(Keys.Right) || keyboard.IsKeyDown(Keys.D)),
+            Fire: keyboard.IsKeyDown(Keys.Space)
+                || (IsActive && (mouse.LeftButton == ButtonState.Pressed
+                    || mouse.RightButton == ButtonState.Pressed)),
             Reset: keyboard.IsKeyDown(Keys.Enter)
                 && !keyboard.IsKeyDown(Keys.LeftAlt)
                 && !keyboard.IsKeyDown(Keys.RightAlt),
             Select: keyboard.IsKeyDown(Keys.Tab),
-            BlackAndWhite: _blackAndWhite);
+            BlackAndWhite: _blackAndWhite,
+            Pointer: pointer);
 
         _simulation.Tick(in input);
         CopyRaster();
         SubmitAudio();
         _previousKeyboard = keyboard;
+        _previousMouse = mouse;
+        _mouseSampled = true;
         base.Update(gameTime);
     }
 
@@ -169,5 +186,32 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
             (int)Math.Round(offsetY),
             Math.Max(1, (int)Math.Round(renderWidth)),
             Math.Max(1, (int)Math.Round(renderHeight)));
+    }
+
+    internal static bool TryMapClientToRaster(
+        int clientX,
+        int clientY,
+        Rectangle dest,
+        out int rasterX,
+        out int rasterY)
+    {
+        rasterX = 0;
+        rasterY = 0;
+        if (dest.Width <= 0 || dest.Height <= 0)
+        {
+            return false;
+        }
+
+        int cx = Math.Clamp(clientX, dest.Left, dest.Right - 1);
+        int cy = Math.Clamp(clientY, dest.Top, dest.Bottom - 1);
+        rasterX = Math.Clamp(
+            (cx - dest.X) * Simulation.RasterWidth / dest.Width,
+            0,
+            Simulation.RasterWidth - 1);
+        rasterY = Math.Clamp(
+            (cy - dest.Y) * Simulation.RasterHeight / dest.Height,
+            0,
+            Simulation.RasterHeight - 1);
+        return true;
     }
 }

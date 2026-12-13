@@ -16,12 +16,13 @@ The game targets .NET 10 and MonoGame DesktopGL. Tests:
 dotnet test src/MissileCommand.Core.Tests
 ```
 
-| Key | 2600 control |
+| Control | 2600 control |
 | --- | --- |
 | Arrows or WASD | Joystick |
-| Space | Button |
+| Mouse | Target cursor |
+| Space or either mouse button | Button |
 | Enter | Reset |
 | Tab | Select |
 | F8 | Color / B&W |
 
-F8 toggles Color / B&W. Alt+Enter toggles fullscreen. The window can also be resized or maximized.
+The OS cursor is hidden in the game window. Mouse motion places the target cursor; keyboard aiming still works when the mouse is still. F8 toggles Color / B&W. Alt+Enter toggles fullscreen. The window can also be resized or maximized.
