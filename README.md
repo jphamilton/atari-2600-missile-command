@@ -2,7 +2,7 @@
 
 A C# port of *Missile Command* for the Atari 2600. 
 
-![Screenshot description](assets/screenshot-1.png)![Screenshot description](assets/screenshot-2.png)![Screenshot description](assets/screenshot-3.png)
+![Screenshot description](assets/screenshot-1.png)
 
 ## Play
 
