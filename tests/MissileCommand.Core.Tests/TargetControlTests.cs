@@ -187,6 +187,46 @@ public sealed class TargetControlTests
     }
 
     [Fact]
+    public void Fire_on_the_same_frame_as_a_pointer_move_launches_at_the_new_position()
+    {
+        var simulation = StartInitializedWave(1);
+        simulation.Tick(new FrameInput(Pointer: new PointerTarget(30, 60)));
+        simulation.Tick(FrameInput.None);
+        simulation.Tick(new FrameInput(Fire: true, Pointer: new PointerTarget(130, 60)));
+
+        int slot = CartridgeData.MaxLaunchedAbm - 1;
+        for (var i = 0; i < 100 && (simulation.AbmAttributes(slot) & CartridgeData.AbmExplodingFlag) == 0; i++)
+        {
+            simulation.Tick(FrameInput.None);
+        }
+
+        Assert.NotEqual(0, simulation.AbmAttributes(slot) & CartridgeData.AbmExplodingFlag);
+        Assert.InRange(simulation.AbmHoriz(slot), 128, 132);
+        Assert.InRange(simulation.AbmVert(slot), 58, 62);
+    }
+
+    [Fact]
+    public void Fire_on_the_same_frame_as_a_stick_move_launches_at_the_old_position()
+    {
+        var moving = StartInitializedWave(1);
+        var still = StartInitializedWave(1);
+        moving.TestSetTargetControl(120, 60);
+        still.TestSetTargetControl(120, 60);
+        moving.Tick(new FrameInput(Fire: true, Right: true));
+        still.Tick(new FrameInput(Fire: true));
+        Assert.Equal(121, moving.TargetControlHoriz);
+
+        int slot = CartridgeData.MaxLaunchedAbm - 1;
+        for (var i = 0; i < 100; i++)
+        {
+            moving.Tick(FrameInput.None);
+            still.Tick(FrameInput.None);
+            Assert.Equal(still.AbmHoriz(slot), moving.AbmHoriz(slot));
+            Assert.Equal(still.AbmVert(slot), moving.AbmVert(slot));
+        }
+    }
+
+    [Fact]
     public void Attract_does_not_apply_the_pointer()
     {
         var simulation = new Simulation();

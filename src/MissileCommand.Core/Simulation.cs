@@ -202,6 +202,8 @@ public sealed class Simulation
             return;
         }
 
+        // The pointer can jump, so it lands before the button is read. The stick keeps the cartridge order.
+        ApplyPointer(in input);
         CheckForActionButtonPressed(in input);
         ReadJoystickValues(in input);
         SwapEnemyMissileSlots();
@@ -876,20 +878,26 @@ public sealed class Simulation
         }
     }
 
-    private void ReadJoystickValues(in FrameInput input)
+    private void ApplyPointer(in FrameInput input)
     {
-        if (_waveTransitionTimerValue >= CartridgeData.WaveTransitionInitTargetControl)
+        if (_waveTransitionTimerValue >= CartridgeData.WaveTransitionInitTargetControl
+            || input.Pointer is not { } pointer)
         {
             return;
         }
 
-        if (input.Pointer is { } pointer)
+        _targetControlHorizIntPos = pointer.Horiz;
+        _targetControlVertIntPos = pointer.Vert;
+        _targetControlHorizFracPos = 0;
+        _targetControlVertFracPos = 0;
+        ClampTargetControl();
+    }
+
+    private void ReadJoystickValues(in FrameInput input)
+    {
+        if (_waveTransitionTimerValue >= CartridgeData.WaveTransitionInitTargetControl
+            || input.Pointer is not null)
         {
-            _targetControlHorizIntPos = pointer.Horiz;
-            _targetControlVertIntPos = pointer.Vert;
-            _targetControlHorizFracPos = 0;
-            _targetControlVertFracPos = 0;
-            ClampTargetControl();
             return;
         }
 

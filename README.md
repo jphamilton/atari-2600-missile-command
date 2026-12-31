@@ -13,7 +13,7 @@ dotnet run --project src/MissileCommand.Game
 The game targets .NET 10 and MonoGame DesktopGL. Tests:
 
 ```text
-dotnet test src/MissileCommand.Core.Tests
+dotnet test tests/MissileCommand.Core.Tests
 ```
 
 | Control | 2600 control |
@@ -23,6 +23,8 @@ dotnet test src/MissileCommand.Core.Tests
 | Space or either mouse button | Button |
 | Enter | Reset |
 | Tab | Select |
+| F6 | Left difficulty: B (amateur) / A (expert) |
+| F7 | Right difficulty: B (amateur) / A (expert) |
 | F8 | Color / B&W |
 
-The OS cursor is hidden in the game window. Mouse motion places the target cursor; keyboard aiming still works when the mouse is still. F8 toggles Color / B&W. Alt+Enter toggles fullscreen. The window can also be resized or maximized.
+The OS cursor is hidden in the game window. Mouse motion places the target cursor; keyboard aiming still works when the mouse is still. F6 and F7 toggle the left and right difficulty switches; both start at B, and one-player games use the left. A slows your missiles. F8 toggles Color / B&W. Alt+Enter toggles fullscreen. The window can also be resized or maximized.

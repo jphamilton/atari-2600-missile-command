@@ -25,6 +25,9 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
     private MouseState _previousMouse;
     private bool _mouseSampled;
     private bool _blackAndWhite;
+    private bool _leftDifficultyA;
+    private bool _rightDifficultyA;
+    private bool _enterUsedWithAlt;
     private Rectangle _destination;
 
     public MissileCommandGame()
@@ -77,11 +80,24 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
         var keyboard = Keyboard.GetState();
         _destination = DestinationRectangle(Window.ClientBounds.Width, Window.ClientBounds.Height);
 
-        if ((keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt))
-            && keyboard.IsKeyDown(Keys.Enter)
-            && !_previousKeyboard.IsKeyDown(Keys.Enter))
+        bool altDown = keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt);
+        bool enterDown = keyboard.IsKeyDown(Keys.Enter);
+        if (altDown && enterDown && !_previousKeyboard.IsKeyDown(Keys.Enter))
         {
             _graphics.ToggleFullScreen();
+        }
+
+        // Alt may be released first. Enter is not Reset again until it has been released.
+        _enterUsedWithAlt = enterDown && (altDown || _enterUsedWithAlt);
+
+        if (keyboard.IsKeyDown(Keys.F6) && !_previousKeyboard.IsKeyDown(Keys.F6))
+        {
+            _leftDifficultyA = !_leftDifficultyA;
+        }
+
+        if (keyboard.IsKeyDown(Keys.F7) && !_previousKeyboard.IsKeyDown(Keys.F7))
+        {
+            _rightDifficultyA = !_rightDifficultyA;
         }
 
         if (keyboard.IsKeyDown(Keys.F8) && !_previousKeyboard.IsKeyDown(Keys.F8))
@@ -109,10 +125,10 @@ public sealed class MissileCommandGame : Microsoft.Xna.Framework.Game
             Fire: keyboard.IsKeyDown(Keys.Space)
                 || (IsActive && (mouse.LeftButton == ButtonState.Pressed
                     || mouse.RightButton == ButtonState.Pressed)),
-            Reset: keyboard.IsKeyDown(Keys.Enter)
-                && !keyboard.IsKeyDown(Keys.LeftAlt)
-                && !keyboard.IsKeyDown(Keys.RightAlt),
+            Reset: enterDown && !_enterUsedWithAlt,
             Select: keyboard.IsKeyDown(Keys.Tab),
+            Player0DifficultyA: _leftDifficultyA,
+            Player1DifficultyA: _rightDifficultyA,
             BlackAndWhite: _blackAndWhite,
             Pointer: pointer);
 
